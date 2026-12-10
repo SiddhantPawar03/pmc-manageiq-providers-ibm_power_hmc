@@ -165,7 +165,6 @@ class ManageIQ::Providers::IbmPowerHmc::InfraManager::EventCatcher::ServiceableE
       :vm_name   => event_hash[:vm_name]
     )
     existing[:data] = new_data
-    $ibm_power_hmc_log.info("[ServiceableEvents] updated event_id=#{existing[:id]} message=#{event_hash[:message]}")
   rescue => err
     $ibm_power_hmc_log.error("[ServiceableEvents] update failed event_id=#{existing[:id]} #{err.class}: #{err.message}")
   end
