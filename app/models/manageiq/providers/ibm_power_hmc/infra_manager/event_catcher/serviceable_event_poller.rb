@@ -159,6 +159,7 @@ class ManageIQ::Providers::IbmPowerHmc::InfraManager::EventCatcher::ServiceableE
     return if existing[:id].nil?
 
     EmsEvent.find(existing[:id]).update!(
+      :timestamp => event_hash[:timestamp],
       :full_data => event_hash[:full_data],
       :host_name => event_hash[:host_name],
       :vm_name   => event_hash[:vm_name]
