@@ -42,6 +42,9 @@ class ManageIQ::Providers::IbmPowerHmc::InfraManager::EventCatcher::ServiceableE
     entries = feed.dig("feed", "entries") || []
     return if entries.empty?
 
+    # Alert definitions are loaded once per poll.
+    @alert_status = self.class.module_parent::ServiceableAlertStatus.new(@ems)
+
     # ── ONE bulk SELECT for the entire batch ──────────────────────────────────
     # Fetch id + message + full_data for all already-persisted ServiceableEvents
     # for this EMS.  The key is the composite "prob_uuid_problem_state" (message).
@@ -142,14 +145,19 @@ class ManageIQ::Providers::IbmPowerHmc::InfraManager::EventCatcher::ServiceableE
     new_data    = canonical_string(sem_data)
     existing    = existing_keys[message_key]
 
+    changed = existing.nil? || existing[:data] != new_data
+
     if existing.nil?
       # No record for this message yet → create it.
       EmsEvent.add_queue('add', @ems.id, event_hash)
       existing_keys[message_key] = {:id => nil, :data => new_data}
-    elsif existing[:data] != new_data
+    elsif changed
       # Record exists but upstream data changed → update it in place.
       update_existing(existing, event_hash, new_data)
     end
+
+    # The event's timestamp (set above on create/update) drives the alert status.
+    @alert_status.sync(sem_data, message_key, published, changed)
   end
 
   # Update the stored row for an existing message with the latest upstream values.
